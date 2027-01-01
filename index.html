@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>元素ビッグファイブ診断</title>
+<style>
+  :root {
+    --main: #299;
+    --main-light: #e6f7f7;
+    --accent: #e05a47;
+    --bg: #f4fafa;
+    --card: #ffffff;
+    --border: #cde0e0;
+    --text: #222;
+    --muted: #666;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    padding: 16px;
+  }
+
+  .container {
+    max-width: 720px;
+    margin: 0 auto;
+  }
+
+  header {
+    text-align: center;
+    padding: 20px 10px 14px;
+  }
+  header h1 {
+    font-size: 24px;
+    color: var(--main);
+    margin-bottom: 6px;
+  }
+  header p {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.04);
+    margin-bottom: 16px;
+  }
+
+  /* 進捗バー */
+  .progress-wrap {
+    margin-bottom: 16px;
+  }
+  .progress-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .progress-bar {
+    height: 8px;
+    background: #dfecec;
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--main);
+    transition: width 0.25s ease;
+  }
+
+  /* 質問アイテム */
+  .q-item {
+    padding: 14px 0;
+    border-bottom: 1px dashed var(--border);
+  }
+  .q-item:last-of-type { border-bottom: none; }
+  .q-text {
+    font-size: 14px;
+    font-weight: bold;
+    margin-bottom: 10px;
+  }
+  .q-num {
+    display: inline-block;
+    background: var(--main-light);
+    color: var(--main);
+    font-size: 12px;
+    padding: 1px 7px;
+    border-radius: 4px;
+    margin-right: 6px;
+  }
+  .scale-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .scale-label {
+    font-size: 11px;
+    color: var(--muted);
+    width: 68px;
+    line-height: 1.2;
+  }
+  .scale-label.right { text-align: right; }
+  .scale-btns {
+    display: flex;
+    gap: 8px;
+    flex: 1;
+    justify-content: center;
+  }
+  .scale-btns input { display: none; }
+  .scale-btns label {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.15s;
+    color: #555;
+    background: #fff;
+  }
+  .scale-btns label:hover { border-color: var(--main); }
+  .scale-btns input:checked + label {
+    background: var(--main);
+    border-color: var(--main);
+    color: #fff;
+    transform: scale(1.06);
+  }
+
+  .btn-primary {
+    display: block;
+    width: 100%;
+    padding: 14px;
+    font-size: 16px;
+    font-weight: bold;
+    color: #fff;
+    background: var(--main);
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: opacity 0.15s;
+    margin-top: 12px;
+  }
+  .btn-primary:hover { opacity: 0.9; }
+  .btn-secondary {
+    display: block;
+    width: 100%;
+    padding: 10px;
+    font-size: 14px;
+    font-weight: bold;
+    color: var(--main);
+    background: var(--main-light);
+    border: 1px solid var(--main);
+    border-radius: 8px;
+    cursor: pointer;
+    margin-top: 10px;
+  }
+
+  /* 結果画面 */
+  .hide { display: none !important; }
+  .result-hero {
+    text-align: center;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+  .elem-badge {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 84px;
+    height: 84px;
+    border: 3px solid var(--main);
+    border-radius: 10px;
+    background: var(--main-light);
+    margin: 8px auto 10px;
+  }
+  .elem-num { font-size: 11px; color: var(--muted); line-height: 1; }
+  .elem-sym { font-size: 32px; font-weight: bold; color: var(--main); line-height: 1.1; }
+  .result-title { font-size: 22px; font-weight: bold; }
+  .result-match {
+    display: inline-block;
+    background: #fff0ed;
+    color: var(--accent);
+    font-weight: bold;
+    font-size: 14px;
+    padding: 2px 12px;
+    border-radius: 99px;
+    margin-top: 4px;
+  }
+  .result-desc {
+    font-size: 14px;
+    margin-top: 10px;
+    color: #333;
+  }
+  .result-science {
+    font-size: 12px;
+    color: var(--muted);
+    background: #f8fbfb;
+    border-left: 3px solid var(--main);
+    padding: 8px 10px;
+    border-radius: 4px;
+    margin-top: 10px;
+    text-align: left;
+  }
+
+  /* レーダーチャート */
+  .chart-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 10px 0 14px;
+  }
+  .legend {
+    display: flex;
+    gap: 16px;
+    font-size: 12px;
+    margin-top: 6px;
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .dot-user { width: 12px; height: 12px; background: rgba(34, 153, 153, 0.4); border: 2px solid #299; display: inline-block; }
+  .dot-elem { width: 12px; height: 12px; background: rgba(224, 90, 71, 0.15); border: 2px dashed #e05a47; display: inline-block; }
+
+  /* スコアバー */
+  .score-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    margin-bottom: 6px;
+  }
+  .score-name { width: 72px; font-weight: bold; }
+  .score-bar-bg { flex: 1; height: 10px; background: #e6eeee; border-radius: 99px; overflow: hidden; }
+  .score-bar-fill { height: 100%; background: var(--main); }
+  .score-val { width: 34px; text-align: right; font-weight: bold; color: var(--main); }
+
+  /* TOP3 ランキング */
+  .rank-list {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+  .rank-item {
+    flex: 1;
+    min-width: 140px;
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    cursor: pointer;
+    background: #fff;
+    transition: all 0.15s;
+    text-align: center;
+  }
+  .rank-item:hover { border-color: var(--main); }
+  .rank-item.active {
+    border-color: var(--accent);
+    background: #fff7f5;
+  }
+  .rank-pos { font-size: 11px; font-weight: bold; color: var(--muted); }
+  .rank-name { font-size: 15px; font-weight: bold; margin: 2px 0; }
+  .rank-pct { font-size: 13px; color: var(--accent); font-weight: bold; }
+
+  @media (max-width: 520px) {
+    .scale-label { display: none; }
+    .scale-btns label { width: 42px; height: 42px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>元素ビッグファイブ診断</h1>
+    <p>5つの性格パラメータ（5角形）から、あなたに一番近い「元素」を分析します</p>
+  </header>
+
+  <!-- 質問画面 -->
+  <section id="quizSection" class="card">
+    <div class="progress-wrap">
+      <div class="progress-meta">
+        <span>回答状況</span>
+        <span id="progressText">0 / 15 問</span>
+      </div>
+      <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
+    </div>
+    <div id="questionList"></div>
+    <button type="button" id="btnDiagnose" class="btn-primary">5角形グラフで診断する</button>
+  </section>
+
+  <!-- 結果画面 -->
+  <section id="resultSection" class="card hide">
+    <div class="result-hero">
+      <div style="font-size:12px; color:var(--muted);">あなたに最も近い元素は…</div>
+      <div class="elem-badge">
+        <span id="resNum" class="elem-num">26</span>
+        <span id="resSym" class="elem-sym">Fe</span>
+      </div>
+      <div id="resName" class="result-title">鉄（Fe）タイプ</div>
+      <div id="resMatch" class="result-match">一致度 88%</div>
+      <div id="resDesc" class="result-desc"></div>
+      <div id="resScience" class="result-science"></div>
+    </div>
+
+    <div class="chart-wrap">
+      <canvas id="radarCanvas" width="320" height="300"></canvas>
+      <div class="legend">
+        <span><i class="dot-user"></i>あなた</span>
+        <span><i class="dot-elem"></i><span id="legendElemName">鉄（Fe）</span></span>
+      </div>
+    </div>
+
+    <div id="scoreBars"></div>
+
+    <div style="font-size:13px; font-weight:bold; margin-top:16px; color:var(--main);">
+      近い元素 TOP3（クリックでグラフを比較）
+    </div>
+    <div id="rankList" class="rank-list"></div>
+
+    <button type="button" id="btnRetry" class="btn-secondary">もう一度診断する</button>
+  </section>
+</div>
+
+<script>
+const AXES = [
+  { key: "reactivity", label: "反応性" },
+  { key: "bonding",    label: "結合力" },
+  { key: "stability",  label: "安定性" },
+  { key: "sensitivity",label: "感受性" },
+  { key: "versatility",label: "汎用性" }
+];
+
+// 15問（各軸3問）
+const QUESTIONS = [
+  { axis: "reactivity",  text: "初対面の人とも、わりと自分から話しかけられる方だ。" },
+  { axis: "reactivity",  text: "グループ活動や話し合いでは、率先して動くことが多い。" },
+  { axis: "reactivity",  text: "思いついたら、まず行動して試してみたくなる。" },
+
+  { axis: "bonding",     text: "一人でやるより、誰かと協力して進める方が好きだ。" },
+  { axis: "bonding",     text: "周りの雰囲気や、友達の気持ちを大事にして動く方だ。" },
+  { axis: "bonding",     text: "困っている人がいたら、つい放っておけず手伝ってしまう。" },
+
+  { axis: "stability",   text: "計画やルールを決めてから、コツコツ進めたいタイプだ。" },
+  { axis: "stability",   text: "提出物や準備は、ギリギリではなく計画的に終わらせる方だ。" },
+  { axis: "stability",   text: "一度決めたことや自分のペースを、長く守り続けられる。" },
+
+  { axis: "sensitivity", text: "周りのちょっとした変化や、人の一言が気になりやすい。" },
+  { axis: "sensitivity", text: "テストや本番の前は、緊張したりソワソワしたりしやすい。" },
+  { axis: "sensitivity", text: "失敗すると、しばらく引きずって反省してしまう方だ。" },
+
+  { axis: "versatility", text: "新しいやり方や、面白いアイデアを試すのが好きだ。" },
+  { axis: "versatility", text: "いろんな分野・ジャンルに広く興味を持つ方だ。" },
+  { axis: "versatility", text: "「決まったやり方」よりも、自分なりに工夫する方が楽しい。" }
+];
+
+// 元素データ（中学理科の定番12元素）
+const ELEMENTS = [
+  {
+    symbol: "Fe", number: 26, name: "鉄",
+    scores: [65, 85, 80, 55, 95],
+    desc: "みんなを支える頼れる大黒柱タイプ。粘り強く幅広い場面で活躍できますが、無理をしすぎると気づかないうちにサビる（疲れる）繊細な一面も。",
+    science: "【理科メモ】建築・磁石・ヘモグロビンなど用途が超広い金属。空気や水に触れ続けると酸化してさび（酸化鉄）になります。"
+  },
+  {
+    symbol: "O", number: 8, name: "酸素",
+    scores: [95, 90, 50, 80, 90],
+    desc: "周りのエネルギーを引き出し、場を活気づけるムードメーカー。多くの人と結びついて力を発揮します。",
+    science: "【理科メモ】ものを燃やすはたらき（助燃性）があり、多くの元素と結びついて酸化物をつくります。呼吸にも不可欠です。"
+  },
+  {
+    symbol: "C", number: 6, name: "炭素",
+    scores: [50, 95, 85, 35, 100],
+    desc: "変幻自在のクリエイタータイプ。環境や組み合わせ次第で、まったく違う才能を発揮できる柔軟さの持ち主です。",
+    science: "【理科メモ】同じ元素なのに、かたいダイヤモンドや電気を通す黒鉛（グラファイト）など、まったく違う姿（同素体）を持ちます。"
+  },
+  {
+    symbol: "H", number: 1, name: "水素",
+    scores: [95, 80, 30, 95, 75],
+    desc: "身軽でフットワーク最強のチャレンジャー。きっかけがあれば一瞬で燃え上がる情熱を持っています。",
+    science: "【理科メモ】すべての元素の中で最も軽く、火を近づけると「ポンッ」と音を立てて激しく燃え、水になります。"
+  },
+  {
+    symbol: "Na", number: 11, name: "ナトリウム",
+    scores: [100, 75, 20, 100, 60],
+    desc: "感情豊かでエネルギー全開の情熱家。刺激にとても敏感で、自分のスイッチが入ると周りを一気に巻き込みます。",
+    science: "【理科メモ】水と激しく反応して水素を発生するほど反応性が高く、空気中でもすぐ酸化するため石油中に保存されます。"
+  },
+  {
+    symbol: "He", number: 2, name: "ヘリウム",
+    scores: [5, 5, 100, 10, 55],
+    desc: "周りに絶対に流されない一匹狼・超マイペースタイプ。自分の世界と安定感を大切にする芯の強さがあります。",
+    science: "【理科メモ】他の物質とほとんど反応しない「希ガス」の代表。とても安定しており、空気より軽く燃えません。"
+  },
+  {
+    symbol: "Au", number: 79, name: "金",
+    scores: [10, 20, 100, 10, 70],
+    desc: "どんな環境でもブレない堂々たる存在感の持ち主。焦らずマイペースに、自分の価値を磨き続けられます。",
+    science: "【理科メモ】空気中でも水中でもほとんど酸化（さび）しない、とても安定した金属。のびやすく加工しやすい性質もあります。"
+  },
+  {
+    symbol: "Cu", number: 29, name: "銅",
+    scores: [45, 70, 85, 45, 85],
+    desc: "情報やエネルギーをスムーズにつなぐ名サポート役。コツコツと安定した仕事ぶりで周囲から信頼されます。",
+    science: "【理科メモ】電気や熱をよく通す性質から、電線や銅板として大活躍。青銅・黄銅など他の金属と合金も作ります。"
+  },
+  {
+    symbol: "N", number: 7, name: "窒素",
+    scores: [25, 60, 95, 25, 80],
+    desc: "普段は目立たず控えめですが、実は組織やクラスの土台をしっかり支えている縁の下の力持ちタイプ。",
+    science: "【理科メモ】空気の約78%を占める気体。単体では反応しにくいですが、生き物の体をつくるタンパク質に欠かせません。"
+  },
+  {
+    symbol: "Cl", number: 17, name: "塩素",
+    scores: [90, 80, 40, 85, 65],
+    desc: "キレッキレの判断力とシャープさを持つ実務派。刺激が強い分、使いどころをうまく見極めると最強の味方になります。",
+    science: "【理科メモ】強い殺菌作用や漂白作用を持つ黄緑色の気体。ナトリウムと結びつくと食塩（塩化ナトリウム）になります。"
+  },
+  {
+    symbol: "Mg", number: 12, name: "マグネシウム",
+    scores: [85, 70, 55, 80, 60],
+    desc: "いざという本番でまぶしく輝く主役気質。ここぞという瞬間に大きなパワーを発揮できます。",
+    science: "【理科メモ】空気中で火をつけると、まぶしい白い光を出して激しく燃え、酸化マグネシウムになります。"
+  },
+  {
+    symbol: "Ag", number: 47, name: "銀",
+    scores: [30, 50, 90, 40, 80],
+    desc: "スマートで洗練されたバランス派。感度とスピードが高く、必要なところに的確に力を届けられます。",
+    science: "【理科メモ】すべての金属の中で最も電気や熱を通しやすい性質を持ちます。酸化しにくく美しい光沢があります。"
+  }
+];
+
+let lastUserScores = [50, 50, 50, 50, 50];
+let lastRanking = [];
+
+// 質問リストを生成
+function buildQuestions() {
+  const wrap = document.getElementById("questionList");
+  wrap.innerHTML = "";
+  QUESTIONS.forEach((q, idx) => {
+    const div = document.createElement("div");
+    div.className = "q-item";
+    div.innerHTML = `
+      <div class="q-text"><span class="q-num">Q${idx + 1}</span>${q.text}</div>
+      <div class="scale-row">
+        <div class="scale-label">あてはまら<br>ない</div>
+        <div class="scale-btns">
+          ${[1, 2, 3, 4, 5].map(v => `
+            <input type="radio" name="q${idx}" id="q${idx}_${v}" value="${v}">
+            <label for="q${idx}_${v}">${v}</label>
+          `).join("")}
+        </div>
+        <div class="scale-label right">あてはまる</div>
+      </div>
+    `;
+    div.querySelectorAll("input").forEach(inp => {
+      inp.addEventListener("change", updateProgress);
+    });
+    wrap.appendChild(div);
+  });
+}
+
+function updateProgress() {
+  let answered = 0;
+  QUESTIONS.forEach((_, idx) => {
+    if (document.querySelector(`input[name="q${idx}"]:checked`)) answered++;
+  });
+  const pct = Math.round((answered / QUESTIONS.length) * 100);
+  document.getElementById("progressText").textContent = `${answered} / ${QUESTIONS.length} 問`;
+  document.getElementById("progressFill").style.width = `${pct}%`;
+}
+
+// 診断実行
+document.getElementById("btnDiagnose").addEventListener("click", () => {
+  const sums = { reactivity: 0, bonding: 0, stability: 0, sensitivity: 0, versatility: 0 };
+  const counts = { reactivity: 0, bonding: 0, stability: 0, sensitivity: 0, versatility: 0 };
+
+  for (let i = 0; i < QUESTIONS.length; i++) {
+    const checked = document.querySelector(`input[name="q${i}"]:checked`);
+    if (!checked) {
+      alert(`Q${i + 1} がまだ回答されていません。すべての質問に答えてください。`);
+      document.getElementsByClassName("q-item")[i].scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    const val = Number(checked.value);
+    const axis = QUESTIONS[i].axis;
+    sums[axis] += val;
+    counts[axis] += 1;
+  }
+
+  // 1〜5の平均を 0〜100 に換算
+  lastUserScores = AXES.map(a => {
+    const avg = sums[a.key] / counts[a.key]; // 1〜5
+    return Math.round(((avg - 1) / 4) * 100);
+  });
+
+  // ユークリッド距離で一致度計算
+  const maxDist = Math.sqrt(5 * 100 * 100); // 約223.6
+  lastRanking = ELEMENTS.map(el => {
+    const dist = Math.sqrt(
+      el.scores.reduce((acc, s, i) => acc + Math.pow(lastUserScores[i] - s, 2), 0)
+    );
+    const match = Math.max(0, Math.round((1 - dist / maxDist) * 100));
+    return { element: el, dist, match };
+  }).sort((a, b) => a.dist - b.dist);
+
+  renderResult(0);
+  document.getElementById("quizSection").classList.add("hide");
+  document.getElementById("resultSection").classList.remove("hide");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+
+function renderResult(rankIndex) {
+  const target = lastRanking[rankIndex];
+  const el = target.element;
+
+  document.getElementById("resNum").textContent = el.number;
+  document.getElementById("resSym").textContent = el.symbol;
+  document.getElementById("resName").textContent = `${el.name}（${el.symbol}）タイプ`;
+  document.getElementById("resMatch").textContent = `一致度 ${target.match}%`;
+  document.getElementById("resDesc").textContent = el.desc;
+  document.getElementById("resScience").textContent = el.science;
+  document.getElementById("legendElemName").textContent = `${el.name}（${el.symbol}）`;
+
+  drawRadar(lastUserScores, el.scores);
+
+  // スコアバー
+  const barsWrap = document.getElementById("scoreBars");
+  barsWrap.innerHTML = AXES.map((a, i) => `
+    <div class="score-row">
+      <div class="score-name">${a.label}</div>
+      <div class="score-bar-bg"><div class="score-bar-fill" style="width:${lastUserScores[i]}%"></div></div>
+      <div class="score-val">${lastUserScores[i]}</div>
+    </div>
+  `).join("");
+
+  // TOP3 カード
+  const rankWrap = document.getElementById("rankList");
+  rankWrap.innerHTML = lastRanking.slice(0, 3).map((r, i) => `
+    <div class="rank-item ${i === rankIndex ? "active" : ""}" data-ridx="${i}">
+      <div class="rank-pos">第${i + 1}位</div>
+      <div class="rank-name">${r.element.name}（${r.element.symbol}）</div>
+      <div class="rank-pct">一致度 ${r.match}%</div>
+    </div>
+  `).join("");
+  rankWrap.querySelectorAll(".rank-item").forEach(card => {
+    card.addEventListener("click", () => renderResult(Number(card.dataset.ridx)));
+  });
+}
+
+// 5角形レーダーチャート描画
+function drawRadar(userScores, elemScores) {
+  const canvas = document.getElementById("radarCanvas");
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width;
+  const h = canvas.height;
+  const cx = w / 2;
+  const cy = h / 2 + 8;
+  const maxR = 102;
+  const n = AXES.length;
+
+  ctx.clearRect(0, 0, w, h);
+
+  const getPoint = (i, ratio) => {
+    const angle = -Math.PI / 2 + (Math.PI * 2 * i) / n;
+    return [cx + Math.cos(angle) * maxR * ratio, cy + Math.sin(angle) * maxR * ratio];
+  };
+
+  // グリッド（20, 40, 60, 80, 100%）
+  ctx.strokeStyle = "#d0e0e0";
+  ctx.lineWidth = 1;
+  [0.2, 0.4, 0.6, 0.8, 1.0].forEach(r => {
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const [x, y] = getPoint(i, r);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.stroke();
+  });
+
+  // 軸線とラベル
+  ctx.font = "bold 13px sans-serif";
+  ctx.fillStyle = "#333";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  for (let i = 0; i < n; i++) {
+    const [x, y] = getPoint(i, 1);
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+
+    const [lx, ly] = getPoint(i, 1.24);
+    ctx.fillText(AXES[i].label, lx, ly);
+  }
+
+  // 元素の5角形（赤・破線）
+  ctx.save();
+  ctx.beginPath();
+  elemScores.forEach((s, i) => {
+    const [x, y] = getPoint(i, s / 100);
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  });
+  ctx.closePath();
+  ctx.fillStyle = "rgba(224, 90, 71, 0.13)";
+  ctx.fill();
+  ctx.strokeStyle = "#e05a47";
+  ctx.lineWidth = 2;
+  ctx.setLineDash([5, 4]);
+  ctx.stroke();
+  ctx.restore();
+
+  // ユーザーの5角形（青・実線）
+  ctx.beginPath();
+  userScores.forEach((s, i) => {
+    const [x, y] = getPoint(i, s / 100);
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  });
+  ctx.closePath();
+  ctx.fillStyle = "rgba(34, 153, 153, 0.32)";
+  ctx.fill();
+  ctx.strokeStyle = "#299";
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  // 頂点ドット
+  userScores.forEach((s, i) => {
+    const [x, y] = getPoint(i, s / 100);
+    ctx.beginPath();
+    ctx.arc(x, y, 4, 0, Math.PI * 2);
+    ctx.fillStyle = "#299";
+    ctx.fill();
+  });
+}
+
+document.getElementById("btnRetry").addEventListener("click", () => {
+  document.querySelectorAll('input[type="radio"]').forEach(r => r.checked = false);
+  updateProgress();
+  document.getElementById("resultSection").classList.add("hide");
+  document.getElementById("quizSection").classList.remove("hide");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+
+buildQuestions();
+</script>
+</body>
+</html>
